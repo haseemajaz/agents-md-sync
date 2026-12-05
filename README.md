@@ -92,6 +92,7 @@ Default targets are the first four. Choose with `--targets agents,claude`.
 | AMS006 | warning | Vague advice such as "write clean code" or "follow best practices" |
 | AMS007 | warning | Duplicate line |
 | AMS008 | error | Unclosed code fence |
+| AMS010 | warning | Mentions a tool command (npm, cargo, go test, pytest, ...) with no matching project file in the root |
 | AMS009 | warning | Duplicate section heading (case-insensitive, outside code fences) |
 
 ## Use it in CI
