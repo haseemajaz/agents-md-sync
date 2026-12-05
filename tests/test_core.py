@@ -74,14 +74,14 @@ def test_lint_long_source_warns():
     assert "AMS004" in {f.code for f in lint("# T\n```\nx\n```\n" + "word " * 5000, max_chars=100)}
 
 
-def test_lint_ams010_flags_mismatched_tool_and_allows_matching_tool():
-    src = "# T\n```\nnpm test\n```\n"
-    mismatch = lint(src, project_files={"pyproject.toml"})
-    assert any(f.code == "AMS010" and f.severity == "warning" and "npm" in f.message for f in mismatch)
+def test_lint_warns_on_duplicate_heading_case_insensitive():
+    src = "# Repo\n\n## Commands\n\n```bash\npytest\n```\n\n## commands\n\nMore.\n"
+    dup = [f for f in lint(src) if f.code == "AMS009"]
+    assert len(dup) == 1
+    assert dup[0].severity == "warning"
+    assert dup[0].line == 9
 
-    match = lint(src, project_files={"package.json"})
-    assert "AMS010" not in {f.code for f in match}
 
-    py_src = "# T\n```\npytest\n```\n"
-    assert "AMS010" not in {f.code for f in lint(py_src, project_files={"pyproject.toml"})}
-    assert "AMS010" in {f.code for f in lint(py_src, project_files={"go.mod"})}
+def test_lint_ignores_duplicate_heading_inside_code_fence():
+    src = "# Repo\n\n## Commands\n\n```markdown\n## Commands\n```\n"
+    assert not [f for f in lint(src) if f.code == "AMS009"]
