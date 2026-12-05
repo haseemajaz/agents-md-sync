@@ -135,19 +135,7 @@ class Finding:
     message: str
 
 
-TOOL_MARKERS: tuple[tuple[re.Pattern[str], set[str], str], ...] = (
-    (re.compile(r"\b(?:npm|pnpm|yarn|npx)\b"), {"package.json"}, "package.json"),
-    (re.compile(r"\bcargo\b"), {"Cargo.toml"}, "Cargo.toml"),
-    (re.compile(r"\bgo\s+(?:test|build|run|vet)\b"), {"go.mod"}, "go.mod"),
-    (
-        re.compile(r"\b(?:pytest|pip|uv|poetry)\b"),
-        {"pyproject.toml", "setup.py", "setup.cfg", "requirements.txt"},
-        "pyproject.toml",
-    ),
-)
-
-
-def lint(source: str, max_chars: int = 12000, project_files: set[str] | None = None) -> list[Finding]:
+def lint(source: str, max_chars: int = 12000) -> list[Finding]:
     """Check the source for things that make agent instructions weak. Pure function."""
     findings: list[Finding] = []
     if not source.strip():
@@ -166,11 +154,19 @@ def lint(source: str, max_chars: int = 12000, project_files: set[str] | None = N
     if not COMMAND_HINT.search(source) and "```" not in source:
         findings.append(Finding("AMS005", "warning", 1, "no build/test/lint commands found; agents need the exact commands to verify their work"))
     seen: dict[str, int] = {}
+    headings: dict[str, int] = {}
     in_fence = False
     for n, ln in enumerate(lines, 1):
         if ln.strip().startswith("```"):
             in_fence = not in_fence
         if not in_fence:
+            heading = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", ln.strip())
+            if heading:
+                key = heading.group(1).strip().lower()
+                if key in headings:
+                    findings.append(Finding("AMS009", "warning", n, f"duplicate heading '{heading.group(1).strip()}' (first at line {headings[key]})"))
+                else:
+                    headings[key] = n
             for pattern, msg in VAGUE:
                 if re.search(pattern, ln, re.IGNORECASE):
                     findings.append(Finding("AMS006", "warning", n, msg))
@@ -182,25 +178,6 @@ def lint(source: str, max_chars: int = 12000, project_files: set[str] | None = N
                     seen[norm] = n
     if in_fence:
         findings.append(Finding("AMS008", "error", len(lines), "unclosed ``` code fence"))
-    if project_files is not None:
-        reported_tools: set[str] = set()
-        for n, ln in enumerate(lines, 1):
-            for pattern, markers, label in TOOL_MARKERS:
-                if markers & project_files:
-                    continue
-                match = pattern.search(ln)
-                if match:
-                    tool = match.group(0)
-                    if tool not in reported_tools:
-                        reported_tools.add(tool)
-                        findings.append(
-                            Finding(
-                                "AMS010",
-                                "warning",
-                                n,
-                                f"mentions '{tool}' but no {label} found in project root",
-                            )
-                        )
     return findings
 
 
