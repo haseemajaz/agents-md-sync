@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agents-md-sync"
+version = "0.1.0"
+description = "Keep AGENTS.md, CLAUDE.md, Cursor rules and GitHub Copilot instructions in sync from one source file, with a linter and a CI check. Zero dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sangram More" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["agents-md", "claude-md", "cursor-rules", "copilot-instructions", "ai-agents", "claude-code", "llm", "developer-tools"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/metraflaxtech-png/agents-md-sync"
+Repository = "https://github.com/metraflaxtech-png/agents-md-sync"
+Issues = "https://github.com/metraflaxtech-png/agents-md-sync/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+agents-md-sync = "agents_md_sync.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
